@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>民数记 · 两次人口普查对比</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Georgia', 'Noto Serif SC', 'STSong', serif;
+    background: #f7f4ef;
+    color: #2c2c2c;
+    overflow-x: hidden;
+  }
+
+  /* ===== Hero ===== */
+  .hero {
+    position: relative;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    color: #f0e6d3;
+    padding: 100px 20px 80px;
+    text-align: center;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(ellipse at 30% 50%, rgba(212, 168, 67, 0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 50%, rgba(74, 127, 181, 0.08) 0%, transparent 60%);
+    animation: heroGlow 8s ease-in-out infinite alternate;
+  }
+  @keyframes heroGlow {
+    0% { transform: scale(1) rotate(0deg); }
+    100% { transform: scale(1.1) rotate(3deg); }
+  }
+  .hero h1 {
+    position: relative;
+    font-size: 3rem;
+    letter-spacing: 6px;
+    margin-bottom: 12px;
+    text-shadow: 0 2px 20px rgba(0,0,0,0.5);
+    animation: fadeDown 1s ease-out;
+  }
+  .hero .subtitle {
+    position: relative;
+    font-size: 1.1rem;
+    color: #c4b998;
+    letter-spacing: 3px;
+    margin-bottom: 8px;
+    animation: fadeDown 1s ease-out 0.2s both;
+  }
+  .hero .ref {
+    position: relative;
+    font-size: 0.95rem;
+    color: #8a7e6b;
+    animation: fadeDown 1s ease-out 0.4s both;
+  }
+  .hero .ref em { color: #d4a843; font-style: normal; }
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .scroll-hint {
+    position: relative;
+    margin-top: 30px;
+    animation: bounce 2s infinite;
+  }
+  .scroll-hint span {
+    display: inline-block;
+    width: 24px; height: 40px;
+    border: 2px solid rgba(240, 230, 211, 0.3);
+    border-radius: 12px;
+    position: relative;
+  }
+  .scroll-hint span::after {
+    content: '';
+    position: absolute;
+    top: 6px; left: 50%;
+    width: 4px; height: 8px;
+    margin-left: -2px;
+    background: #d4a843;
+    border-radius: 2px;
+    animation: scrollDot 1.5s ease-in-out infinite;
+  }
+  @keyframes scrollDot {
+    0% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(12px); }
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(8px); }
+  }
+
+  /* ===== Container ===== */
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+
+  /* ===== Section ===== */
+  .section {
+    margin-bottom: 60px;
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .section.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .section-title {
+    font-size: 1.5rem;
+    color: #1a1a2e;
+    border-left: 4px solid #d4a843;
+    padding-left: 16px;
+    margin-bottom: 24px;
+  }
+  .section-desc {
+    color: #666;
+    margin-bottom: 24px;
+    font-size: 0.95rem;
+    line-height: 1.8;
+  }
+
+  /* ===== Stats Cards ===== */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+    margin-bottom: 40px;
+  }
+  .stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 28px 24px;
+    text-align: center;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.1);
+  }
+  .stat-card .label {
+    font-size: 0.85rem;
+    color: #999;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .stat-card .number {
+    font-size: 2.4rem;
+    font-weight: 700;
+    font-family: 'Georgia', serif;
+  }
+  .stat-card .number.gold { color: #d4a843; }
+  .stat-card .number.blue { color: #4A7FB5; }
+  .stat-card .number.green { color: #27AE60; }
+  .stat-card .number.red { color: #C0392B; }
+
+  /* ===== Charts ===== */
+  .chart-box {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    margin-bottom: 24px;
+  }
+  .chart-box .chart-title {
+    font-size: 1.1rem;
+    color: #333;
+    margin-bottom: 4px;
+  }
+  .chart-box .chart-sub {
+    font-size: 0.85rem;
+    color: #999;
+    margin-bottom: 16px;
+  }
+  .chart-container {
+    width: 100%;
+    height: 500px;
+  }
+  .chart-container.tall { height: 600px; }
+  .chart-container.short { height: 400px; }
+
+  .two-charts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 900px) {
+    .two-charts { grid-template-columns: 1fr; }
+  }
+  .two-charts .chart-container { height: 420px; }
+
+  /* ===== Table ===== */
+  .table-wrap {
+    overflow-x: auto;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  thead th {
+    background: #1a1a2e;
+    color: #f0e6d3;
+    padding: 14px 16px;
+    text-align: center;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+  }
+  thead th:hover { background: #2a2a4e; }
+  thead th .sort-arrow { margin-left: 4px; opacity: 0.4; }
+  thead th.sorted .sort-arrow { opacity: 1; color: #d4a843; }
+  tbody td {
+    padding: 10px 16px;
+    text-align: center;
+    border-bottom: 1px solid #eee;
+  }
+  tbody tr:hover { background: #f8f6f2; }
+  tbody tr:nth-child(even) { background: #faf8f5; }
+  tbody tr:nth-child(even):hover { background: #f5f0e8; }
+  td.up { color: #27AE60; font-weight: 600; }
+  td.down { color: #C0392B; font-weight: 600; }
+  td.neutral { color: #999; }
+  .bar-cell {
+    min-width: 120px;
+    position: relative;
+  }
+  .bar-cell .bar-bg {
+    height: 18px;
+    background: #f0ebe4;
+    border-radius: 9px;
+    overflow: hidden;
+    position: relative;
+  }
+  .bar-cell .bar-fill {
+    height: 100%;
+    border-radius: 9px;
+    transition: width 1s ease;
+  }
+  .bar-cell .bar-fill.blue { background: linear-gradient(90deg, #4A7FB5, #6a9fd5); }
+  .bar-cell .bar-fill.gold { background: linear-gradient(90deg, #c49a2e, #d4a843); }
+  .foot-row td {
+    font-weight: 700;
+    background: #f5f0e8;
+    border-top: 2px solid #d4a843;
+  }
+
+  /* ===== Analysis ===== */
+  .analysis-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+  }
+  .analysis-card {
+    background: white;
+    border-radius: 12px;
+    padding: 28px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    border-top: 4px solid #d4a843;
+    transition: transform 0.3s ease;
+  }
+  .analysis-card:hover { transform: translateY(-4px); }
+  .analysis-card h3 {
+    font-size: 1.1rem;
+    color: #1a1a2e;
+    margin-bottom: 12px;
+  }
+  .analysis-card p {
+    font-size: 0.92rem;
+    color: #555;
+    line-height: 1.8;
+  }
+  .analysis-card .highlight-num {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #C0392B;
+    display: block;
+    margin-bottom: 8px;
+  }
+  .analysis-card .highlight-num.green { color: #27AE60; }
+  .analysis-card .badge {
+    display: inline-block;
+    background: #1a1a2e;
+    color: #f0e6d3;
+    padding: 2px 12px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    margin-bottom: 12px;
+  }
+
+  /* ===== Footer ===== */
+  footer {
+    text-align: center;
+    padding: 40px 20px;
+    color: #999;
+    font-size: 0.85rem;
+    border-top: 1px solid #e8e0d6;
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 600px) {
+    .hero h1 { font-size: 2rem; letter-spacing: 3px; }
+    .hero { padding: 60px 16px 50px; }
+    .container { padding: 24px 12px; }
+    .stat-card .number { font-size: 1.8rem; }
+    .chart-container { height: 350px; }
+    .chart-container.tall { height: 400px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Hero ===== -->
+<header class="hero">
+  <h1>民 数 记</h1>
+  <p class="subtitle">第 一 次 与 第 二 次 人 口 普 查 对 比</p>
+  <p class="ref">第一次普查：<em>民数记 1:1–46</em> · 第二次普查：<em>民数记 26:1–51</em></p>
+  <div class="scroll-hint"><span></span></div>
+</header>
+
+<div class="container">
+
+  <!-- ===== Stats ===== -->
+  <section class="section" id="stats">
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <div class="label">第一次普查</div>
+        <div class="number blue"><span class="counter" data-target="603550">0</span></div>
+        <div style="color:#999;font-size:0.8rem;margin-top:4px;">20岁以上男丁</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">第二次普查</div>
+        <div class="number gold"><span class="counter" data-target="601730">0</span></div>
+        <div style="color:#999;font-size:0.8rem;margin-top:4px;">20岁以上男丁</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">总体变化</div>
+        <div class="number" id="totalChange" style="color:#999;">−1,820</div>
+        <div style="color:#999;font-size:0.8rem;margin-top:4px;">−0.3%</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">增长支派</div>
+        <div class="number green" id="increaseCount">0</div>
+        <div style="color:#999;font-size:0.8rem;margin-top:4px;">减少支派 <span id="decreaseCount">0</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Chart 1: Main Comparison ===== -->
+  <section class="section">
+    <h2 class="section-title">各支派人口对比</h2>
+    <p class="section-desc">蓝色柱为第一次普查，金色柱为第二次普查。柱顶标注具体人数。</p>
+    <div class="chart-box">
+      <div class="chart-title">各支派 20 岁以上男丁人数</div>
+      <div class="chart-sub">数据来源：民数记 1 章（第一次）· 26 章（第二次）</div>
+      <div class="chart-container tall" id="chartMain"></div>
+    </div>
+  </section>
+
+  <!-- ===== Chart 2: Delta ===== -->
+  <section class="section">
+    <h2 class="section-title">人口增减变化</h2>
+    <p class="section-desc">绿色表示人口增长，红色表示人口减少。西缅支派的骤降和玛拿西支派的激增形成鲜明对比。</p>
+    <div class="chart-box">
+      <div class="chart-container" id="chartDelta"></div>
+    </div>
+  </section>
+
+  <!-- ===== Chart 3: Pie Charts ===== -->
+  <section class="section">
+    <h2 class="section-title">人口分布比例</h2>
+    <p class="section-desc">对比两次普查中各支派所占比例的变化。犹大支派始终是人数最多的支派。</p>
+    <div class="two-charts">
+      <div class="chart-box">
+        <div class="chart-title" style="text-align:center;">第一次普查 · 人口分布</div>
+        <div class="chart-container" id="chartPie1"></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title" style="text-align:center;">第二次普查 · 人口分布</div>
+        <div class="chart-container" id="chartPie2"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Chart 4: Percentage Change ===== -->
+  <section class="section">
+    <h2 class="section-title">变化率排行</h2>
+    <p class="section-desc">按变化率从高到低排序。玛拿西增长 +63.7%，西缅暴跌 −62.6%。</p>
+    <div class="chart-box">
+      <div class="chart-container tall" id="chartPct"></div>
+    </div>
+  </section>
+
+  <!-- ===== Chart 5: Radar ===== -->
+  <section class="section">
+    <h2 class="section-title">雷达图对比</h2>
+    <p class="section-desc">以第一次普查数据为基准（蓝色），与第二次普查（金色）在各支派维度上进行对比。</p>
+    <div class="chart-box">
+      <div class="chart-container short" id="chartRadar"></div>
+    </div>
+  </section>
+
+  <!-- ===== Data Table ===== -->
+  <section class="section">
+    <h2 class="section-title">详细数据表</h2>
+    <p class="section-desc">点击表头可排序。变化率 =（第二次 − 第一次）÷ 第一次 × 100%。</p>
+    <div class="table-wrap">
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th data-col="tribe" class="sorted">支派 <span class="sort-arrow">▲</span></th>
+            <th data-col="first">第一次普查 <span class="sort-arrow">⇅</span></th>
+            <th data-col="second">第二次普查 <span class="sort-arrow">⇅</span></th>
+            <th data-col="delta">变化量 <span class="sort-arrow">⇅</span></th>
+            <th data-col="pct">变化率 <span class="sort-arrow">⇅</span></th>
+            <th>第一次占比</th>
+            <th>第二次占比</th>
+            <th>横向对比</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== Analysis ===== -->
+  <section class="section">
+    <h2 class="section-title">数据分析</h2>
+    <div class="analysis-grid">
+      <div class="analysis-card">
+        <span class="badge">最大降幅</span>
+        <span class="highlight-num">−62.6%</span>
+        <h3>西缅支派的衰亡</h3>
+        <p>从 59,300 暴跌至 22,200，损失 37,100 人，占全支派的 62.6%。这与民数记 25 章记载的巴力毗珥事件密切相关——西缅支派深度参与拜偶像和淫乱，遭遇瘟疫审判，领袖心利被当众刺死。这是旷野世代最严重的支派级审判。</p>
+      </div>
+      <div class="analysis-card">
+        <span class="badge">最大增幅</span>
+        <span class="highlight-num green">+63.7%</span>
+        <h3>玛拿西支派的兴旺</h3>
+        <p>从 32,200 跃升至 52,700，净增 20,500 人。玛拿西是约瑟的长子，在旷野后期人丁兴旺，这为其后来在约旦河东获取广阔土地（基列、巴珊）奠定了人口基础。值得注意的是，约瑟的另一支派以法莲同期下降了 19.8%，同一祖父的两兄弟命运迥异。</p>
+      </div>
+      <div class="analysis-card">
+        <span class="badge">总体格局</span>
+        <span class="highlight-num" style="color:#4A7FB5;">−0.3%</span>
+        <h3>总体持平 · 内部剧变</h3>
+        <p>两次普查总数几乎不变（603,550 → 601,730），但内部结构经历了剧烈重组。38 年的旷野漂流不是均匀地消耗所有支派，而是对某些支派（西缅、以法莲、拿弗他利）进行了审判式的剪除，同时祝福了另一些支派（玛拿西、便雅悯、亚设）的成长。</p>
+      </div>
+      <div class="analysis-card">
+        <span class="badge">支派排序</span>
+        <span class="highlight-num" style="color:#d4a843;">犹大</span>
+        <h3>犹大始终为首</h3>
+        <p>犹大支派在两次普查中均人数最多（74,600 → 76,500），且持续增长（+2.5%）。这与其在旷野中领导地位（民数记 2 章中犹大营先行）以及后来的君王谱系（大卫、耶稣）一脉相承。人数最少的支派则由第一次的玛拿西（32,200）变为第二次的西缅（22,200）。</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  数据来源：圣经 · 民数记第 1 章和第 26 章 &nbsp;·&nbsp; 对比分析
+</footer>
+
+<script>
+// ===== DATA =====
+const TRIBES = ['流便','西缅','迦得','犹大','以萨迦','西布伦','以法莲','玛拿西','便雅悯','但','亚设','拿弗他利'];
+const FIRST  = [46500,59300,45650,74600,54400,57400,40500,32200,35400,62700,41500,53400];
+const SECOND = [43730,22200,40500,76500,64300,60500,32500,52700,45600,64400,53400,45400];
+const TOTAL_FIRST  = 603550;
+const TOTAL_SECOND = 601730;
+
+const COLORS = ['#4A7FB5','#D4A843','#27AE60','#C0392B','#8E44AD','#E67E22','#1ABC9C','#E74C3C','#3498DB','#F39C12','#2ECC71','#9B59B6'];
+
+// ===== Utils =====
+function pct(n) { return (n * 100).toFixed(1) + '%'; }
+
+// ===== Animated Counter =====
+function animateCounters() {
+  document.querySelectorAll('.counter').forEach(el => {
+    const target = parseInt(el.dataset.target);
+    const duration = 1500;
+    const start = performance.now();
+    function update(now) {
+      const t = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = Math.floor(eased * target).toLocaleString();
+      if (t < 1) requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+  });
+}
+
+// ===== Intersection Observer =====
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.section').forEach(el => observer.observe(el));
+
+// ===== Init =====
+document.addEventListener('DOMContentLoaded', () => {
+  // Stats
+  document.getElementById('totalChange').textContent = (TOTAL_SECOND - TOTAL_FIRST).toLocaleString();
+  const inc = SECOND.filter((v,i) => v > FIRST[i]).length;
+  const dec = SECOND.filter((v,i) => v < FIRST[i]).length;
+  document.getElementById('increaseCount').textContent = inc;
+  document.getElementById('decreaseCount').textContent = dec;
+
+  animateCounters();
+
+  initChartMain();
+  initChartDelta();
+  initChartPie('chartPie1', FIRST, '第一次普查');
+  initChartPie('chartPie2', SECOND, '第二次普查');
+  initChartPct();
+  initChartRadar();
+  initTable();
+  tableSort(0);
+});
+
+// ===== Chart: Main Comparison =====
+function initChartMain() {
+  const chart = echarts.init(document.getElementById('chartMain'));
+  chart.setOption({
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      formatter: function(params) {
+        let s = `<strong>${params[0].axisValue}</strong><br/>`;
+        params.forEach(p => {
+          s += `${p.seriesName}: <strong>${p.value.toLocaleString()}</strong> 人<br/>`;
+        });
+        return s;
+      }
+    },
+    legend: {
+      data: ['第一次普查（民1）','第二次普查（民26）'],
+      top: 10,
+      textStyle: { fontSize: 13 }
+    },
+    grid: { left: 80, right: 40, top: 60, bottom: 40 },
+    xAxis: {
+      type: 'category',
+      data: TRIBES,
+      axisLabel: { fontSize: 12, fontWeight: 'bold' },
+      axisLine: { lineStyle: { color: '#ccc' } }
+    },
+    yAxis: {
+      type: 'value',
+      name: '人数',
+      nameTextStyle: { fontSize: 12 },
+      axisLabel: { formatter: v => (v/1000).toFixed(0) + 'k' },
+      splitLine: { lineStyle: { color: '#f0ebe4', type: 'dashed' } }
+    },
+    series: [
+      {
+        name: '第一次普查（民1）',
+        type: 'bar',
+        data: FIRST,
+        itemStyle: { color: '#4A7FB5', borderRadius: [4,4,0,0] },
+        barWidth: '30%',
+        label: {
+          show: true,
+          position: 'top',
+          formatter: p => p.value.toLocaleString(),
+          fontSize: 10,
+          color: '#4A7FB5',
+          fontWeight: 'bold'
+        },
+        animationDuration: 1200,
+        animationEasing: 'elasticOut'
+      },
+      {
+        name: '第二次普查（民26）',
+        type: 'bar',
+        data: SECOND,
+        itemStyle: { color: '#D4A843', borderRadius: [4,4,0,0] },
+        barWidth: '30%',
+        label: {
+          show: true,
+          position: 'top',
+          formatter: p => p.value.toLocaleString(),
+          fontSize: 10,
+          color: '#D4A843',
+          fontWeight: 'bold'
+        },
+        animationDuration: 1200,
+        animationEasing: 'elasticOut',
+        animationDelay: 200
+      }
+    ]
+  });
+  window.addEventListener('resize', () => chart.resize());
+}
+
+// ===== Chart: Delta =====
+function initChartDelta() {
+  const deltas = TRIBES.map((_,i) => SECOND[i] - FIRST[i]);
+  const colors = deltas.map(d => d >= 0 ? '#27AE60' : '#C0392B');
+  const chart = echarts.init(document.getElementById('chartDelta'));
+  chart.setOption({
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      formatter: function(params) {
+        const p = params[0];
+        const d = deltas[p.dataIndex];
+        const direction = d >= 0 ? '增长' : '减少';
+        return `<strong>${p.axisValue}</strong><br/>变化量: <strong style="color:${d>=0?'#27AE60':'#C0392B'}">${d>=0?'+':''}${d.toLocaleString()}</strong> (${direction})`;
+      }
+    },
+    grid: { left: 80, right: 40, top: 20, bottom: 40 },
+    xAxis: {
+      type: 'category',
+      data: TRIBES,
+      axisLabel: { fontSize: 12, fontWeight: 'bold' },
+      axisLine: { lineStyle: { color: '#ccc' } }
+    },
+    yAxis: {
+      type: 'value',
+      name: '变化量',
+      axisLabel: { formatter: v => (v/1000).toFixed(0) + 'k' },
+      splitLine: { lineStyle: { color: '#f0ebe4', type: 'dashed' } }
+    },
+    series: [{
+      type: 'bar',
+      data: deltas.map((d,i) => ({
+        value: d,
+        itemStyle: {
+          color: colors[i],
+          borderRadius: d >= 0 ? [4,4,0,0] : [0,0,4,4]
+        }
+      })),
+      barWidth: '40%',
+      label: {
+        show: true,
+        position: 'outside',
+        formatter: p => {
+          const d = deltas[p.dataIndex];
+          return (d >= 0 ? '+' : '') + d.toLocaleString();
+        },
+        fontSize: 11,
+        fontWeight: 'bold',
+        color: '#333'
+      },
+      markLine: {
+        silent: true,
+        data: [{ yAxis: 0 }],
+        lineStyle: { color: '#666', width: 1, type: 'solid' },
+        label: { show: false }
+      },
+      animationDuration: 1500,
+      animationEasing: 'bounceOut'
+    }]
+  });
+  window.addEventListener('resize', () => chart.resize());
+}
+
+// ===== Chart: Pie =====
+function initChartPie(id, data, title) {
+  const chart = echarts.init(document.getElementById(id));
+  const total = data.reduce((a,b) => a+b, 0);
+  chart.setOption({
+    tooltip: {
+      trigger: 'item',
+      formatter: function(p) {
+        return `<strong>${p.name}</strong><br/>人数: ${p.value.toLocaleString()}<br/>占比: ${pct(p.percent/100)}`;
+      }
+    },
+    series: [{
+      type: 'pie',
+      radius: ['30%', '70%'],
+      center: ['50%', '50%'],
+      data: data.map((v,i) => ({
+        value: v,
+        name: TRIBES[i],
+        itemStyle: { color: COLORS[i] }
+      })),
+      label: {
+        formatter: p => `${p.name}\n${pct(p.percent/100)}`,
+        fontSize: 11,
+        lineHeight: 16
+      },
+      emphasis: {
+        itemStyle: {
+          shadowBlur: 10,
+          shadowOffsetX: 0,
+          shadowColor: 'rgba(0,0,0,0.2)'
+        }
+      },
+      animationType: 'scale',
+      animationDuration: 1000,
+      animationEasing: 'cubicOut'
+    }]
+  });
+  window.addEventListener('resize', () => chart.resize());
+}
+
+// ===== Chart: Percentage Change =====
+function initChartPct() {
+  const pcts = TRIBES.map((_,i) => ((SECOND[i] - FIRST[i]) / FIRST[i]) * 100);
+  // Sort by pct descending
+  const sorted = TRIBES.map((t,i) => ({ tribe: t, pct: pcts[i], first: FIRST[i], second: SECOND[i] }))
+    .sort((a,b) => b.pct - a.pct);
+  const colors = sorted.map(d => d.pct >= 0 ? '#27AE60' : '#C0392B');
+  const chart = echarts.init(document.getElementById('chartPct'));
+  chart.setOption({
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      formatter: function(params) {
+        const p = params[0];
+        const d = sorted[p.dataIndex];
+        return `<strong>${d.tribe}</strong><br/>变化率: <strong style="color:${d.pct>=0?'#27AE60':'#C0392B'}">${d.pct >= 0 ? '+' : ''}${d.pct.toFixed(1)}%</strong><br/>第一次: ${d.first.toLocaleString()}<br/>第二次: ${d.second.toLocaleString()}`;
+      }
+    },
+    grid: { left: 80, right: 80, top: 20, bottom: 40 },
+    xAxis: {
+      type: 'value',
+      name: '变化率（%）',
+      axisLabel: { formatter: v => v + '%' },
+      splitLine: { lineStyle: { color: '#f0ebe4', type: 'dashed' } }
+    },
+    yAxis: {
+      type: 'category',
+      data: sorted.map(d => d.tribe),
+      axisLabel: { fontSize: 12, fontWeight: 'bold' },
+      axisLine: { lineStyle: { color: '#ccc' } }
+    },
+    series: [{
+      type: 'bar',
+      data: sorted.map((d,i) => ({
+        value: +d.pct.toFixed(1),
+        itemStyle: {
+          color: colors[i],
+          borderRadius: d.pct >= 0 ? [0,4,4,0] : [4,0,0,4]
+        }
+      })),
+      barWidth: '45%',
+      label: {
+        show: true,
+        position: 'outside',
+        formatter: p => {
+          const v = p.value;
+          return (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+        },
+        fontSize: 11,
+        fontWeight: 'bold'
+      },
+      markLine: {
+        silent: true,
+        data: [{ xAxis: 0 }],
+        lineStyle: { color: '#666', width: 1, type: 'solid' },
+        label: { show: false }
+      },
+      animationDuration: 1200,
+      animationEasing: 'bounceOut'
+    }]
+  });
+  window.addEventListener('resize', () => chart.resize());
+}
+
+// ===== Chart: Radar =====
+function initChartRadar() {
+  const maxVal = Math.max(...FIRST, ...SECOND);
+  const chart = echarts.init(document.getElementById('chartRadar'));
+  chart.setOption({
+    tooltip: {
+      trigger: 'item',
+      formatter: function(p) {
+        if (p.componentType === 'radar') {
+          const idx = TRIBES.findIndex(t => t === p.name);
+          return `<strong>${p.name}</strong><br/>第一次: ${(FIRST[idx]||0).toLocaleString()}<br/>第二次: ${(SECOND[idx]||0).toLocaleString()}`;
+        }
+        return '';
+      }
+    },
+    legend: {
+      data: ['第一次普查','第二次普查'],
+      top: 10,
+      textStyle: { fontSize: 13 }
+    },
+    radar: {
+      indicator: TRIBES.map(t => ({ name: t, max: maxVal })),
+      shape: 'polygon',
+      splitNumber: 4,
+      axisName: { fontSize: 11, color: '#555' },
+      splitArea: {
+        areaStyle: {
+          color: ['rgba(74,127,181,0.02)','rgba(74,127,181,0.04)','rgba(74,127,181,0.02)','rgba(74,127,181,0.04)']
+        }
+      },
+      splitLine: { lineStyle: { color: 'rgba(0,0,0,0.1)' } },
+      axisLine: { lineStyle: { color: 'rgba(0,0,0,0.15)' } }
+    },
+    series: [{
+      type: 'radar',
+      data: [
+        {
+          value: FIRST,
+          name: '第一次普查',
+          areaStyle: { color: 'rgba(74,127,181,0.25)' },
+          lineStyle: { color: '#4A7FB5', width: 2 },
+          itemStyle: { color: '#4A7FB5' }
+        },
+        {
+          value: SECOND,
+          name: '第二次普查',
+          areaStyle: { color: 'rgba(212,168,67,0.25)' },
+          lineStyle: { color: '#D4A843', width: 2 },
+          itemStyle: { color: '#D4A843' }
+        }
+      ],
+      animationDuration: 1500,
+      animationEasing: 'elasticOut'
+    }]
+  });
+  window.addEventListener('resize', () => chart.resize());
+}
+
+// ===== Table =====
+function initTable() {
+  const tbody = document.getElementById('tableBody');
+  const rows = TRIBES.map((t,i) => {
+    const delta = SECOND[i] - FIRST[i];
+    const pctVal = ((SECOND[i] - FIRST[i]) / FIRST[i]) * 100;
+    const pctFirst  = (FIRST[i] / TOTAL_FIRST) * 100;
+    const pctSecond = (SECOND[i] / TOTAL_SECOND) * 100;
+    return {
+      tribe: t, first: FIRST[i], second: SECOND[i], delta, pct: pctVal,
+      pctFirst, pctSecond, index: i
+    };
+  });
+
+  function render(sortedRows) {
+    tbody.innerHTML = '';
+    sortedRows.forEach((r, idx) => {
+      const tr = document.createElement('tr');
+      const deltaClass = r.delta > 0 ? 'up' : r.delta < 0 ? 'down' : 'neutral';
+      const pctClass = r.pct > 0 ? 'up' : r.pct < 0 ? 'down' : 'neutral';
+      const maxVal = Math.max(...sortedRows.map(x => Math.max(x.first, x.second)));
+      tr.innerHTML = `
+        <td><strong>${r.tribe}</strong></td>
+        <td>${r.first.toLocaleString()}</td>
+        <td>${r.second.toLocaleString()}</td>
+        <td class="${deltaClass}">${r.delta >= 0 ? '+' : ''}${r.delta.toLocaleString()}</td>
+        <td class="${pctClass}">${r.pct >= 0 ? '+' : ''}${r.pct.toFixed(1)}%</td>
+        <td>${r.pctFirst.toFixed(1)}%</td>
+        <td>${r.pctSecond.toFixed(1)}%</td>
+        <td class="bar-cell">
+          <div class="bar-bg">
+            <div class="bar-fill blue" style="width:${(r.first/maxVal)*100}%"></div>
+          </div>
+          <div class="bar-bg" style="margin-top:2px;">
+            <div class="bar-fill gold" style="width:${(r.second/maxVal)*100}%"></div>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+    // Add total row
+    const tr = document.createElement('tr');
+    tr.className = 'foot-row';
+    const totalDelta = TOTAL_SECOND - TOTAL_FIRST;
+    const totalPct = ((TOTAL_SECOND - TOTAL_FIRST) / TOTAL_FIRST) * 100;
+    tr.innerHTML = `
+      <td><strong>总计</strong></td>
+      <td>${TOTAL_FIRST.toLocaleString()}</td>
+      <td>${TOTAL_SECOND.toLocaleString()}</td>
+      <td class="${totalDelta > 0 ? 'up' : 'down'}">${totalDelta >= 0 ? '+' : ''}${totalDelta.toLocaleString()}</td>
+      <td class="${totalPct > 0 ? 'up' : 'down'}">${totalPct >= 0 ? '+' : ''}${totalPct.toFixed(1)}%</td>
+      <td>100%</td>
+      <td>100%</td>
+      <td></td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  render(rows);
+
+  // Sorting
+  document.querySelectorAll('#dataTable thead th').forEach(th => {
+    th.addEventListener('click', () => {
+      const col = th.dataset.col;
+      if (!col) return;
+      const isAsc = th.classList.contains('sorted') && th.dataset.dir === 'asc';
+      const dir = isAsc ? 'desc' : 'asc';
+      th.dataset.dir = dir;
+      document.querySelectorAll('#dataTable thead th').forEach(h => h.classList.remove('sorted'));
+      th.classList.add('sorted');
+      th.querySelector('.sort-arrow').textContent = dir === 'asc' ? '▲' : '▼';
+
+      const sorted = [...rows].sort((a,b) => {
+        let va = a[col], vb = b[col];
+        if (typeof va === 'string') va = va.localeCompare(vb, 'zh');
+        else vb = b[col];
+        return dir === 'asc' ? (va - vb) : (vb - va);
+      });
+      render(sorted);
+    });
+  });
+}
+</script>
+</body>
+</html>
